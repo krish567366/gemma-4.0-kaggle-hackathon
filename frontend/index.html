@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Astra — Offline Console</title>
+  <style>
+    :root { font-family: system-ui, sans-serif; background: #0f1419; color: #e7ecf1; }
+    body { max-width: 880px; margin: 2rem auto; padding: 0 1rem; }
+    h1 { font-weight: 600; }
+    label { display: block; margin-top: 1rem; font-size: 0.9rem; color: #9fb0c0; }
+    input[type="text"], textarea, select {
+      width: 100%; padding: 0.6rem; border-radius: 8px; border: 1px solid #2a3542;
+      background: #1a222c; color: inherit; box-sizing: border-box;
+    }
+    textarea { min-height: 100px; }
+    button {
+      margin-top: 1rem; padding: 0.65rem 1.2rem; border: none; border-radius: 8px;
+      background: #3d8bfd; color: #0b1220; font-weight: 600; cursor: pointer;
+    }
+    button:hover { filter: brightness(1.08); }
+    pre {
+      margin-top: 1.5rem; padding: 1rem; background: #151c24; border-radius: 10px;
+      overflow: auto; font-size: 0.85rem; border: 1px solid #2a3542;
+    }
+    .hint { font-size: 0.85rem; color: #7d8fa3; margin-top: 0.35rem; }
+  </style>
+</head>
+<body>
+  <h1>Astra console</h1>
+  <p class="hint">Serve this page from any static host, or open via a local server. Point the API base to your FastAPI instance (default <code>http://127.0.0.1:8000</code>).</p>
+
+  <label for="base">API base URL</label>
+  <input id="base" type="text" value="http://127.0.0.1:8000" />
+
+  <label for="domain">Domain override (optional)</label>
+  <select id="domain">
+    <option value="">(auto)</option>
+    <option value="medical">medical</option>
+    <option value="disaster">disaster</option>
+    <option value="education">education</option>
+    <option value="general">general</option>
+  </select>
+
+  <label for="text">Text</label>
+  <textarea id="text" placeholder="Describe symptoms, a scenario, or a homework question…"></textarea>
+
+  <label for="image">Image (optional)</label>
+  <input id="image" type="file" accept="image/*" />
+
+  <label for="audio">Audio (optional — requires faster-whisper + ffmpeg on server)</label>
+  <input id="audio" type="file" accept="audio/*" />
+
+  <button type="button" id="go">Analyze</button>
+  <pre id="out">{}</pre>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    $("go").onclick = async () => {
+      const base = $("base").value.replace(/\/$/, "");
+      const fd = new FormData();
+      const t = $("text").value.trim();
+      if (t) fd.append("text", t);
+      const d = $("domain").value;
+      if (d) fd.append("domain", d);
+      const img = $("image").files[0];
+      if (img) fd.append("image", img);
+      const aud = $("audio").files[0];
+      if (aud) fd.append("audio", aud);
+      $("out").textContent = "Loading…";
+      try {
+        const r = await fetch(base + "/analyze", { method: "POST", body: fd });
+        const j = await r.json();
+        $("out").textContent = JSON.stringify(j, null, 2);
+      } catch (e) {
+        $("out").textContent = String(e);
+      }
+    };
+  </script>
+</body>
+</html>
